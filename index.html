@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Employee Management — Invoice Style</title>
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+  <style>
+    :root{
+      --brand:#0d6efd;              /* primary */
+      --brand-2:#0d47a1;            /* deep blue */
+      --accent:#0fb;                /* subtle accent */
+      --ink:#10324a;
+    }
+    body{ background:#f5f7fb; color:#222; }
+
+    /* Letterhead style header */
+    .letterhead{
+      background:#fff;
+      border:1px solid #e7ecf3;
+      border-top:6px solid var(--brand-2);
+      border-radius:14px;
+      box-shadow:0 6px 20px rgba(16,50,74,.06);
+    }
+    .brand-badge{
+      display:flex; align-items:center; gap:14px;
+    }
+    .brand-badge .logo{
+      width:64px; height:64px; border-radius:50%;
+      background:#eaf2ff; display:grid; place-items:center; font-size:30px; color:var(--brand-2);
+      box-shadow:inset 0 0 0 2px #d6e6ff;
+    }
+    .invoice-title{ font-weight:800; color:var(--brand-2); letter-spacing:.4px; }
+    .meta small{ color:#6b7a90; }
+
+    /* Mini summary cards */
+    .mini-card{
+      border-radius:14px; border:1px solid #e8eef6; background:#fff; padding:16px;
+      box-shadow:0 6px 16px rgba(16,50,74,.05);
+    }
+    .mini-card .label{ color:#6b7a90; font-size:.85rem; }
+    .mini-card .value{ font-weight:700; font-size:1.25rem; color:#1a3353; }
+
+    /* Table */
+    .dept-card{ border-radius:16px; overflow:hidden; border:1px solid #e8eef6; box-shadow:0 6px 16px rgba(16,50,74,.04); }
+    .dept-card .card-header{ background:linear-gradient(90deg, #eaf2ff, #ffffff); }
+    table thead th{ background:#f0f5ff; color:#183455; }
+    table tbody tr:nth-child(even){ background:#fbfdff; }
+
+    /* Totals strip */
+    .totals{
+      border:1px dashed #c9d6e8; border-radius:16px; background:#fff; padding:16px;
+    }
+
+    /* Footer */
+    .contact-bar{
+      background:#0b2f6b; color:#fff; border-radius:16px; padding:16px; letter-spacing:.2px;
+    }
+    .contact-bar a{ color:#fff; text-decoration:none; }
+
+    @media print{
+      .no-print{ display:none !important; }
+      body{ background:#fff; }
+      .letterhead, .mini-card, .dept-card, .totals, .contact-bar{ box-shadow:none; border-color:#ddd; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header / Letterhead -->
+  <div class="container my-4">
+    <div class="letterhead p-3 p-md-4">
+      <div class="d-flex flex-wrap gap-3 justify-content-between align-items-center">
+        <div class="brand-badge">
+          <div class="logo"><i class="bi bi-buildings"></i></div>
+          <div>
+            <h4 class="mb-0 invoice-title">Rawasi Alshamal Company</h4>
+            <div class="small text-muted">Maintenance • Cleaning • Operation</div>
+          </div>
+        </div>
+        <div class="text-end meta">
+          <div class="fw-semibold">INVOICE / PAYROLL SUMMARY</div>
+          <small>Casual Staff Salary — <span id="meta-month">January, 2025</span></small><br/>
+          <small>VAT Number: 302078D645700003</small>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="row g-3 mt-3 align-items-end no-print">
+        <div class="col-12 col-md-3">
+          <label class="form-label">Month</label>
+          <input type="month" id="filter-month" class="form-control" value="2025-01" />
+        </div>
+        <div class="col-12 col-md-4">
+          <label class="form-label">Department</label>
+          <select id="filter-dept" class="form-select">
+            <option value="all">All Departments</option>
+          </select>
+        </div>
+        <div class="col-12 col-md-5 text-md-end">
+          <div class="btn-group w-100 w-md-auto">
+            <button class="btn btn-outline-primary" id="btn-add"><i class="bi bi-person-plus"></i> Add Employee</button>
+            <button class="btn btn-outline-secondary" id="btn-export"><i class="bi bi-filetype-csv"></i> Export CSV</button>
+            <button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary Row -->
+  <div class="container">
+    <div class="row g-3">
+      <div class="col-6 col-lg-3"><div class="mini-card"><div class="label">Total Staff</div><div class="value" id="sum-staff">0</div></div></div>
+      <div class="col-6 col-lg-3"><div class="mini-card"><div class="label">Gross Salary</div><div class="value" id="sum-gross">0.00</div></div></div>
+      <div class="col-6 col-lg-3"><div class="mini-card"><div class="label">VAT 15%</div><div class="value" id="sum-vat">0.00</div></div></div>
+      <div class="col-6 col-lg-3"><div class="mini-card"><div class="label">Grand Total</div><div class="value" id="sum-grand">0.00</div></div></div>
+    </div>
+  </div>
+
+  <!-- Departments Accordion -->
+  <div class="container my-4" id="dept-accordion">
+    <!-- Cards auto-injected by JS -->
+  </div>
+
+  <!-- Totals Section -->
+  <div class="container mb-5">
+    <div class="totals">
+      <div class="row g-3">
+        <div class="col-12 col-md-4">
+          <div class="d-flex justify-content-between"><span class="text-muted">Sub Total</span><span id="t-sub">0.00</span></div>
+          <div class="d-flex justify-content-between"><span class="text-muted">VAT (15%)</span><span id="t-vat">0.00</span></div>
+        </div>
+        <div class="col-12 col-md-4">
+          <div class="d-flex justify-content-between"><span class="text-muted">Deductions</span><span id="t-ded">0.00</span></div>
+          <div class="d-flex justify-content-between"><span class="text-muted">Allowances</span><span id="t-allw">0.00</span></div>
+        </div>
+        <div class="col-12 col-md-4">
+          <div class="d-flex justify-content-between fw-bold fs-5"><span>Payable</span><span id="t-grand">0.00</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer Contact Bar -->
+  <div class="container mb-5">
+    <div class="contact-bar d-flex flex-wrap gap-3 justify-content-between align-items-center">
+      <div>
+        <strong>Contact</strong>
+        <div class="small">056 802 3906 • 050 411 2222</div>
+      </div>
+      <div class="text-end">
+        <div class="small">Email: <a href="#">gm.abdelaataby@rawasialshamal.com</a></div>
+        <div class="small">Address: Hail • District Alwaid</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Modal -->
+  <div class="modal fade" id="empModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Add Employee</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form id="empForm" class="row g-3">
+            <input type="hidden" id="emp-id" />
+            <div class="col-md-6">
+              <label class="form-label">Name</label>
+              <input type="text" id="emp-name" class="form-control" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Employee #</label>
+              <input type="text" id="emp-number" class="form-control" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Department</label>
+              <select id="emp-dept" class="form-select" required></select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Position</label>
+              <input type="text" id="emp-position" class="form-control" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Basic Salary</label>
+              <input type="number" id="emp-salary" class="form-control" min="0" step="0.01" required />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Allowance</label>
+              <input type="number" id="emp-allow" class="form-control" min="0" step="0.01" value="0" />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Deduction</label>
+              <input type="number" id="emp-deduct" class="form-control" min="0" step="0.01" value="0" />
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button class="btn btn-primary" id="save-emp">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS -->
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // --- Seed data (sample like your images) ---
+    const Departments = [
+      { key:'recreation', name:'Recreation Department' },
+      { key:'frontoffice', name:'Front Office Department' },
+      { key:'fb', name:'F&B (Kitchen) Department' },
+      { key:'fb-services', name:'F&B Services' },
+      { key:'engineering', name:'Engineering Department' },
+      { key:'talent', name:'Talent & Culture Department' },
+    ];
+
+    // each item: id, number, name, deptKey, position, salary, allowance, deduction, month (YYYY-MM)
+    let Employees = [
+      { id:1, number:'2360388511', name:'DAL BAHADUR BK MAGAR', deptKey:'recreation', position:'Lifeguard', salary:4250, allowance:0, deduction:0, month:'2025-01' },
+      { id:2, number:'2840800661', name:'KADER NOORI NORITA', deptKey:'frontoffice', position:'Villas Host', salary:3500, allowance:750, deduction:0, month:'2025-01' },
+      { id:3, number:'2360344143', name:'AHMED MOHAMAD ABDELSAYED ATT', deptKey:'fb', position:'Commis', salary:2200, allowance:250, deduction:150, month:'2025-01' },
+      { id:4, number:'2458872251', name:'FARHAN ALRAYES', deptKey:'fb', position:'Demi Chef de Partie', salary:3000, allowance:300, deduction:0, month:'2025-01' },
+      { id:5, number:'2360414272', name:'MAHA MOHAMED MOHAMED', deptKey:'fb-services', position:'Waitress', salary:2400, allowance:200, deduction:50, month:'2025-01' },
+      { id:6, number:'2360391749', name:'MAYRA SUBANGSHI', deptKey:'engineering', position:'Store Clerk', salary:2600, allowance:0, deduction:0, month:'2025-01' },
+      { id:7, number:'2360439991', name:'HAFSA ABDILLA MOHAMMAD', deptKey:'talent', position:'T&C Officer', salary:3500, allowance:600, deduction:0, month:'2025-01' },
+    ];
+
+    // --- Helpers ---
+    const fmt = n => Number(n).toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2});
+    const vatRate = .15;
+
+    function buildDeptFilter(){
+      const $sel = $('#filter-dept');
+      Departments.forEach(d=> $sel.append(`<option value="${d.key}">${d.name}</option>`));
+      const $sel2 = $('#emp-dept');
+      Departments.forEach(d=> $sel2.append(`<option value="${d.key}">${d.name}</option>`));
+    }
+
+    function groupByDept(list){
+      const map = {};
+      list.forEach(e=>{
+        if(!map[e.deptKey]) map[e.deptKey] = [];
+        map[e.deptKey].push(e);
+      });
+      return map;
+    }
+
+    function render(){
+      const month = $('#filter-month').val();
+      $('#meta-month').text(new Date(month+"-01").toLocaleDateString(undefined,{year:'numeric', month:'long'}));
+
+      const deptFilter = $('#filter-dept').val();
+      const filtered = Employees.filter(e => e.month === month && (deptFilter==='all' || e.deptKey===deptFilter));
+      const groups = groupByDept(filtered);
+
+      // Build accordion
+      const $root = $('#dept-accordion');
+      $root.empty();
+      Object.keys(groups).forEach((key, idx)=>{
+        const dept = Departments.find(d=>d.key===key);
+        const rows = groups[key].map(e=>{
+          const gross = (e.salary + e.allowance - e.deduction);
+          return `<tr>
+            <td>${e.number}</td><td>${e.name}</td><td>${e.position||''}</td>
+            <td class="text-end">${fmt(e.salary)}</td>
+            <td class="text-end">${fmt(e.allowance)}</td>
+            <td class="text-end">${fmt(e.deduction)}</td>
+            <td class="text-end fw-semibold">${fmt(gross)}</td>
+            <td class="text-end">
+              <button class="btn btn-sm btn-light border me-1" data-action="edit" data-id="${e.id}"><i class="bi bi-pencil"></i></button>
+              <button class="btn btn-sm btn-light border" data-action="del" data-id="${e.id}"><i class="bi bi-trash"></i></button>
+            </td>
+          </tr>`
+        }).join('');
+
+        const tot = groups[key].reduce((a,c)=>{
+          a.salary += +c.salary; a.allow += +c.allowance; a.deduct += +c.deduction; a.net += (+c.salary + +c.allowance - +c.deduction); return a; },{salary:0,allow:0,deduct:0,net:0});
+
+        const card = `<div class="dept-card mb-3">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <h6 class="mb-0">${dept?.name || key}</h6>
+            <small class="text-muted">Staff: ${groups[key].length} • Net: <strong>${fmt(tot.net)}</strong></small>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Emp #</th><th>Name</th><th>Position</th>
+                  <th class="text-end">Salary</th>
+                  <th class="text-end">Allowance</th>
+                  <th class="text-end">Deduction</th>
+                  <th class="text-end">Net</th>
+                  <th class="text-end no-print">Action</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+              <tfoot>
+                <tr class="fw-semibold">
+                  <td colspan="3" class="text-end">Totals</td>
+                  <td class="text-end">${fmt(tot.salary)}</td>
+                  <td class="text-end">${fmt(tot.allow)}</td>
+                  <td class="text-end">${fmt(tot.deduct)}</td>
+                  <td class="text-end">${fmt(tot.net)}</td>
+                  <td class="text-end no-print"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>`;
+        $root.append(card);
+      });
+
+      // Summary totals
+      const totals = filtered.reduce((a,c)=>{
+        a.staff++; a.salary+= +c.salary; a.allow+= +c.allowance; a.deduct+= +c.deduction; a.net+= (+c.salary + +c.allowance - +c.deduction); return a;
+      },{staff:0,salary:0,allow:0,deduct:0,net:0});
+      const vat = totals.net * vatRate; const grand = totals.net + vat;
+      $('#sum-staff').text(totals.staff);
+      $('#sum-gross').text(fmt(totals.net));
+      $('#sum-vat').text(fmt(vat));
+      $('#sum-grand').text(fmt(grand));
+
+      $('#t-sub').text(fmt(totals.net));
+      $('#t-vat').text(fmt(vat));
+      $('#t-ded').text(fmt(totals.deduct));
+      $('#t-allw').text(fmt(totals.allow));
+      $('#t-grand').text(fmt(grand));
+    }
+
+    // --- Modal handling ---
+    function openModal(editId=null){
+      const modalEl = document.getElementById('empModal');
+      const m = bootstrap.Modal.getOrCreateInstance(modalEl);
+      $('.modal-title').text(editId? 'Edit Employee' : 'Add Employee');
+      if(editId){
+        const e = Employees.find(x=>x.id===editId);
+        $('#emp-id').val(e.id);
+        $('#emp-name').val(e.name);
+        $('#emp-number').val(e.number);
+        $('#emp-dept').val(e.deptKey);
+        $('#emp-position').val(e.position);
+        $('#emp-salary').val(e.salary);
+        $('#emp-allow').val(e.allowance);
+        $('#emp-deduct').val(e.deduction);
+      }else{
+        $('#empForm')[0].reset();
+        $('#emp-id').val('');
+      }
+      m.show();
+    }
+
+    function saveModal(){
+      const id = $('#emp-id').val();
+      const payload = {
+        id: id? +id : Date.now(),
+        name: $('#emp-name').val(),
+        number: $('#emp-number').val(),
+        deptKey: $('#emp-dept').val(),
+        position: $('#emp-position').val(),
+        salary: +$('#emp-salary').val()||0,
+        allowance: +$('#emp-allow').val()||0,
+        deduction: +$('#emp-deduct').val()||0,
+        month: $('#filter-month').val()
+      };
+      if(id){
+        const i = Employees.findIndex(x=>x.id==id); Employees[i]=payload;
+      }else{ Employees.push(payload); }
+      bootstrap.Modal.getInstance(document.getElementById('empModal')).hide();
+      render();
+    }
+
+    function exportCSV(){
+      const month = $('#filter-month').val();
+      const deptFilter = $('#filter-dept').val();
+      const filtered = Employees.filter(e => e.month === month && (deptFilter==='all' || e.deptKey===deptFilter));
+      const header = ['Emp #','Name','Department','Position','Salary','Allowance','Deduction','Net','Month'];
+      const rows = filtered.map(e=>{
+        const deptName = Departments.find(d=>d.key===e.deptKey)?.name || e.deptKey;
+        return [e.number, e.name, deptName, e.position||'', e.salary, e.allowance, e.deduction, (e.salary+e.allowance-e.deduction), e.month].join(',');
+      });
+      const csv = [header.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], {type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `employees_${month}.csv`; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // --- Events ---
+    $(document).on('click','[data-action="edit"]', function(){ openModal(+$(this).data('id')); });
+    $(document).on('click','[data-action="del"]', function(){
+      const id = +$(this).data('id');
+      if(confirm('Delete this employee?')){ Employees = Employees.filter(e=>e.id!==id); render(); }
+    });
+    $('#btn-add').on('click', ()=> openModal());
+    $('#save-emp').on('click', saveModal);
+    $('#filter-month, #filter-dept').on('change', render);
+    $('#btn-export').on('click', exportCSV);
+
+    // Init
+    buildDeptFilter();
+    render();
+  </script>
+</body>
+</html>
